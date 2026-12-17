@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Show the terminal's paused progress state while an interactive prompt
+  waits for input.
+
 ## 2.24.0
 
 - Show overall progress in the terminal's tab, title bar or taskbar
