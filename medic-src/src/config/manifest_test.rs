@@ -8,7 +8,6 @@ use crate::Step;
 use crate::audit::*;
 use crate::check::OutputFormat;
 use crate::doctor::*;
-use crate::noop_config::NoopConfig;
 use crate::shell::ShellConfig;
 use crate::shipit;
 use crate::step;
@@ -204,9 +203,9 @@ fn shipit() {
       outdated: None,
       shipit: Some(ShipitConfig {
         steps: vec![
-          ShipitStep::Audit(shipit::AuditConfig { audit: NoopConfig {} }),
-          ShipitStep::Update(shipit::UpdateConfig { update: NoopConfig {} }),
-          ShipitStep::Test(shipit::TestConfig { test: NoopConfig {} }),
+          ShipitStep::Audit(shipit::AuditConfig::default()),
+          ShipitStep::Update(shipit::UpdateConfig::default()),
+          ShipitStep::Test(shipit::TestConfig::default()),
           ShipitStep::Check(Check {
             args: None,
             cd: None,
@@ -270,7 +269,7 @@ fn test() {
       shipit: None,
       test: Some(TestConfig {
         checks: vec![
-          Step::Doctor(step::DoctorConfig { doctor: NoopConfig {} }),
+          Step::Doctor(step::DoctorConfig::default()),
           Step::Check(Check {
             args: None,
             cd: None,
@@ -334,7 +333,7 @@ fn update() {
       test: None,
       update: Some(UpdateConfig {
         steps: vec![
-          Step::Doctor(step::DoctorConfig { doctor: NoopConfig {} }),
+          Step::Doctor(step::DoctorConfig::default()),
           Step::Check(Check {
             args: None,
             cd: None,

@@ -24,6 +24,7 @@ pub fn run_steps(
       let mut flags = flags.clone();
       flags.recoverable = false;
 
+      medic_src::progress::set_total(progress, &test.checks, &flags);
       for check in test.checks {
         run(check, progress, &mut flags, context)?;
       }

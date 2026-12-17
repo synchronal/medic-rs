@@ -787,11 +787,12 @@ dependencies = [
 
 [[package]]
 name = "retrogress"
-version = "3.0.0"
+version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d9d1e321273e8225c647ee721211b5dcf14a5e790d25621bb4552303e6c3fa9"
+checksum = "b25eaab3e64bb553927819215544af08eb2ad9cb61d84eb119ed4c37317f9969"
 dependencies = [
  "console",
+ "libc",
 ]
 
 [[package]]

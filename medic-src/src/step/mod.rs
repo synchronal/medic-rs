@@ -12,6 +12,7 @@ use crate::context::Context;
 use crate::error::MedicError;
 use crate::noop_config::NoopConfig;
 use crate::optional_styled::OptionalStyled;
+use crate::progress::Counted;
 use crate::recoverable::Recoverable;
 use crate::runnable::Runnable;
 use crate::semaphore::Semaphore;
@@ -43,6 +44,14 @@ impl Runnable for Step {
       Step::Shell(config) => config.allow_failure(),
       Step::Step(config) => config.allow_failure(),
       Step::Steps(_) => false,
+    }
+  }
+
+  fn count(&self, flags: &Flags) -> usize {
+    match self {
+      Step::Doctor(config) => config.count(flags),
+      Step::Steps(steps) => crate::progress::count(steps, flags),
+      _ => 1,
     }
   }
 
@@ -111,28 +120,39 @@ impl fmt::Display for Step {
   }
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct DoctorConfig {
   pub doctor: NoopConfig,
+  #[serde(skip)]
+  pub counted: Counted,
 }
 
 impl Runnable for DoctorConfig {
+  fn count(&self, flags: &Flags) -> usize {
+    self
+      .counted
+      .get_or_count(|| crate::progress::count_section(flags, |manifest| manifest.doctor.map(|doctor| doctor.checks)))
+  }
+
   fn run(&self, progress: &mut retrogress::ProgressBar, flags: &mut Flags, context: &Context) -> Recoverable<()> {
     progress.print_inline(&format!("{} {self}", console::style("!").bright().green(),));
 
     match config::Manifest::new(&flags.config_path) {
       AppResult::Ok(manifest) => {
-        if let Some(doctor) = manifest.doctor {
-          for check in doctor.checks {
-            // Remedies and prompts have already been handled for the nested check,
-            // so failures are nonrecoverable here to avoid prompting a second time.
-            match crate::runnable::run(check, progress, flags, context) {
-              AppResult::Ok(_) => {}
-              AppResult::Err(err) => {
-                return Recoverable::Nonrecoverable(err.unwrap_or_else(|| "Doctor check failed".into()));
-              }
-              AppResult::Quit => return Recoverable::Quit,
+        let checks = manifest
+          .doctor
+          .map_or_else(Vec::new, |doctor| doctor.checks);
+        progress.adjust_total(self.counted.recount(crate::progress::count(&checks, flags)));
+
+        for check in checks {
+          // Remedies and prompts have already been handled for the nested check,
+          // so failures are nonrecoverable here to avoid prompting a second time.
+          match crate::runnable::run(check, progress, flags, context) {
+            AppResult::Ok(_) => {}
+            AppResult::Err(err) => {
+              return Recoverable::Nonrecoverable(err.unwrap_or_else(|| "Doctor check failed".into()));
             }
+            AppResult::Quit => return Recoverable::Quit,
           }
         }
         Recoverable::Ok(())

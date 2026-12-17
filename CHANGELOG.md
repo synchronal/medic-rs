@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Show overall progress in the terminal's tab, title bar or taskbar
+  (`OSC 9;4`) on terminals that support it. Nested `doctor`, `audit`,
+  `test`, and `update` steps are counted up front.
+
 ## 2.23.3
 
 - When running in parallel, failed steps print their full output instead

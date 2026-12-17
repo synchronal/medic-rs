@@ -24,5 +24,6 @@ pub fn run_shell(
   let context = Context::new();
   let shell = ShellConfig::new(name, cmd, cd, remedy, verbose);
   let mut flags = Flags::default();
+  progress.set_total(1);
   shell.run(progress, &mut flags, &context).into()
 }

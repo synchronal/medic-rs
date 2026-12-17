@@ -56,9 +56,10 @@ impl Runnable for Check {
 
     match self.to_command() {
       Ok(mut command) => {
+        progress.nest(&mut command);
         let output = if verbose {
           command.stderr(Stdio::piped());
-          let mut child = command.spawn()?;
+          let mut child = command.spawn().inspect_err(|_| progress.failed(pb))?;
           let stderr = child
             .stderr
             .take()

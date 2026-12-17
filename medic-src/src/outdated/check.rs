@@ -40,9 +40,10 @@ impl Runnable for OutdatedCheck {
 
     match self.to_command() {
       Ok(mut command) => {
+        progress.nest(&mut command);
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
 
-        let mut child = command.spawn()?;
+        let mut child = command.spawn().inspect_err(|_| progress.failed(pb))?;
         let stderr = child
           .stderr
           .take()
@@ -124,7 +125,10 @@ impl Runnable for OutdatedCheck {
           }
         }
       }
-      Err(err) => Recoverable::Err(Some(format!("Failed to parse command: {err}").into()), None),
+      Err(err) => {
+        progress.failed(pb);
+        Recoverable::Err(Some(format!("Failed to parse command: {err}").into()), None)
+      }
     }
   }
   fn to_command(&self) -> Result<Command, MedicError> {

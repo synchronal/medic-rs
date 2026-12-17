@@ -4,7 +4,6 @@ use super::*;
 use crate::Check;
 use crate::cli::Flags;
 use crate::context::Context;
-use crate::noop_config::NoopConfig;
 use crate::recoverable::Recoverable;
 use crate::runnable::Runnable;
 use crate::shell::ShellConfig;
@@ -44,13 +43,13 @@ fn run_with_manifest(step: &ShipitStep, manifest: PathBuf) -> Recoverable<()> {
 }
 
 fn audit() -> ShipitStep {
-  ShipitStep::Audit(AuditConfig { audit: NoopConfig {} })
+  ShipitStep::Audit(AuditConfig::default())
 }
 fn test() -> ShipitStep {
-  ShipitStep::Test(TestConfig { test: NoopConfig {} })
+  ShipitStep::Test(TestConfig::default())
 }
 fn update() -> ShipitStep {
-  ShipitStep::Update(UpdateConfig { update: NoopConfig {} })
+  ShipitStep::Update(UpdateConfig::default())
 }
 
 /// Each nested-subcommand variant with its manifest section and list key.
@@ -126,9 +125,9 @@ fn display_nested() {
 #[test]
 fn config_display() {
   initialize();
-  assert_eq!(AuditConfig { audit: NoopConfig {} }.to_string(), audit().to_string());
-  assert_eq!(TestConfig { test: NoopConfig {} }.to_string(), test().to_string());
-  assert_eq!(UpdateConfig { update: NoopConfig {} }.to_string(), update().to_string());
+  assert_eq!(AuditConfig::default().to_string(), audit().to_string());
+  assert_eq!(TestConfig::default().to_string(), test().to_string());
+  assert_eq!(UpdateConfig::default().to_string(), update().to_string());
 }
 
 // // // Runnable delegation

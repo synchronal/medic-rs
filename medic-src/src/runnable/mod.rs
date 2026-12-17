@@ -27,6 +27,11 @@ pub trait Runnable: std::fmt::Display + Clone {
     false
   }
 
+  /// How many progress bars running this finishes, for terminal progress.
+  fn count(&self, _flags: &Flags) -> usize {
+    1
+  }
+
   fn platform(&self) -> &Option<Vec<String>> {
     &None
   }
@@ -45,6 +50,7 @@ pub fn run(runnable: impl Runnable, progress: &mut ProgressBar, flags: &mut Flag
       OptionalStyled::new("…", current_theme().warning_style.clone()),
       OptionalStyled::new("(skipped)", current_theme().warning_style.clone())
     ));
+    progress.adjust_total(-(runnable.count(flags) as isize));
     return AppResult::Ok(());
   }
 
@@ -99,7 +105,7 @@ pub fn run(runnable: impl Runnable, progress: &mut ProgressBar, flags: &mut Flag
         let mut rerun = LazyLock::force(&RERUN).lock().unwrap();
         *rerun = true;
         drop(rerun);
-        return run(runnable.clone(), progress, flags, context);
+        return rerun_runnable(&runnable, progress, flags, context);
       }
 
       eprint!(
@@ -195,14 +201,14 @@ fn ask<R: Runnable>(
       if let Some(rem) = remedy {
         flags.auto_apply_remedy = true;
         run_remedy(rem, progress)?;
-        run(runnable.clone(), progress, flags, context)
+        rerun_runnable(runnable, progress, flags, context)
       } else {
         ask(runnable, remedy, progress, default_exit, flags, context)
       }
     }
     PromptResult::No => default_exit,
     PromptResult::Quit => AppResult::Quit,
-    PromptResult::Rerun => run(runnable.clone(), progress, flags, context),
+    PromptResult::Rerun => rerun_runnable(runnable, progress, flags, context),
     PromptResult::Skip => {
       let mut rerun = LazyLock::force(&RERUN).lock().unwrap();
       *rerun = false;
@@ -215,7 +221,7 @@ fn ask<R: Runnable>(
         let mut rerun = LazyLock::force(&RERUN).lock().unwrap();
         *rerun = true;
         drop(rerun);
-        run(runnable.clone(), progress, flags, context)
+        rerun_runnable(runnable, progress, flags, context)
       } else {
         ask(runnable, remedy, progress, default_exit, flags, context)
       }
@@ -225,6 +231,17 @@ fn ask<R: Runnable>(
       AppResult::Quit
     }
   }
+}
+
+/// Runs `runnable` again, adding the steps it runs to the total.
+fn rerun_runnable<R: Runnable>(
+  runnable: &R,
+  progress: &mut ProgressBar,
+  flags: &mut Flags,
+  context: &Context,
+) -> AppResult<()> {
+  progress.adjust_total(runnable.count(flags) as isize);
+  run(runnable.clone(), progress, flags, context)
 }
 
 fn prompt(remedy: &Option<Remedy>, result: &AppResult<()>, progress: &mut ProgressBar) -> PromptResult {
@@ -270,6 +287,7 @@ fn run_remedy(remedy: Remedy, progress: &mut ProgressBar) -> AppResult<()> {
   Term::stderr().clear_line().unwrap();
 
   let mut command = remedy.to_command()?;
+  progress.nest(&mut command);
 
   command
     .env("MEDIC_APPLY_REMEDIES", "true")
@@ -277,8 +295,9 @@ fn run_remedy(remedy: Remedy, progress: &mut ProgressBar) -> AppResult<()> {
     .stdout(Stdio::piped())
     .stderr(Stdio::piped());
 
+  progress.adjust_total(1);
   let pb = progress.append(&remedy.to_string());
-  let mut child = command.spawn()?;
+  let mut child = command.spawn().inspect_err(|_| progress.failed(pb))?;
   let stderr = child
     .stderr
     .take()

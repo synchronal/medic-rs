@@ -21,6 +21,7 @@ pub fn run_steps(
 ) -> AppResult<()> {
   match manifest.update {
     Some(test) => {
+      medic_src::progress::set_total(progress, &test.steps, &flags);
       for step in test.steps {
         run(step, progress, &mut flags, context)?;
       }

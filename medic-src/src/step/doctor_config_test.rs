@@ -23,7 +23,7 @@ fn write_manifest(dir: &Path, checks: &str) -> PathBuf {
 fn run_doctor(flags: &mut Flags) -> Recoverable<()> {
   initialize();
   let mut progress = crate::progress::new(flags);
-  let config = DoctorConfig { doctor: NoopConfig {} };
+  let config = DoctorConfig::default();
   config.run(&mut progress, flags, &Context::new())
 }
 

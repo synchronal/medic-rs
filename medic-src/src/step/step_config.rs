@@ -45,13 +45,14 @@ impl Runnable for StepConfig {
 
     match self.to_command() {
       Ok(mut command) => {
+        progress.nest(&mut command);
         let output = if verbose {
           command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
-          let mut child = command.spawn()?;
+          let mut child = command.spawn().inspect_err(|_| progress.failed(pb))?;
           let stderr = child
             .stderr
             .take()

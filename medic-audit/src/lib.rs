@@ -21,6 +21,7 @@ pub fn run_steps(
 ) -> AppResult<()> {
   match manifest.audit {
     Some(audit) => {
+      medic_src::progress::set_total(progress, &audit.checks, &flags);
       for step in audit.checks {
         run(step, progress, &mut flags, context)?;
       }

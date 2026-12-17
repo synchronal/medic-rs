@@ -21,6 +21,7 @@ pub fn run_steps(
 ) -> AppResult<()> {
   match manifest.shipit {
     Some(shipit) => {
+      medic_src::progress::set_total(progress, &shipit.steps, &flags);
       for step in shipit.steps {
         run(step, progress, &mut flags, context)?;
       }

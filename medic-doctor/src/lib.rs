@@ -21,6 +21,7 @@ pub fn run_checks(
 ) -> AppResult<()> {
   match manifest.doctor {
     Some(doctor) => {
+      medic_src::progress::set_total(progress, &doctor.checks, &flags);
       for check in doctor.checks {
         run(check, progress, &mut flags, context)?;
       }

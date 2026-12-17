@@ -6,6 +6,7 @@ use crate::context::Context;
 use crate::error::MedicError;
 use crate::noop_config::NoopConfig;
 use crate::optional_styled::OptionalStyled;
+use crate::progress::Counted;
 use crate::recoverable::Recoverable;
 use crate::runnable::Runnable;
 use crate::shell::ShellConfig;
@@ -28,17 +29,23 @@ pub enum ShipitStep {
   Update(UpdateConfig),
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct AuditConfig {
   pub audit: NoopConfig,
+  #[serde(skip)]
+  pub counted: Counted,
 }
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct TestConfig {
   pub test: NoopConfig,
+  #[serde(skip)]
+  pub counted: Counted,
 }
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq)]
 pub struct UpdateConfig {
   pub update: NoopConfig,
+  #[serde(skip)]
+  pub counted: Counted,
 }
 
 impl Runnable for ShipitStep {
@@ -50,6 +57,15 @@ impl Runnable for ShipitStep {
       ShipitStep::Audit(_) => false,
       ShipitStep::Test(_) => false,
       ShipitStep::Update(_) => false,
+    }
+  }
+
+  fn count(&self, flags: &Flags) -> usize {
+    match self {
+      ShipitStep::Audit(config) => config.count(flags),
+      ShipitStep::Test(config) => config.count(flags),
+      ShipitStep::Update(config) => config.count(flags),
+      _ => 1,
     }
   }
 
@@ -124,16 +140,23 @@ impl fmt::Display for ShipitStep {
 }
 
 impl Runnable for AuditConfig {
+  fn count(&self, flags: &Flags) -> usize {
+    self
+      .counted
+      .get_or_count(|| crate::progress::count_section(flags, |manifest| manifest.audit.map(|audit| audit.checks)))
+  }
+
   fn run(&self, progress: &mut retrogress::ProgressBar, flags: &mut Flags, context: &Context) -> Recoverable<()> {
     progress.print_inline(&format!("{} {self}", console::style("!").bright().green(),));
 
     match config::Manifest::new(&flags.config_path) {
       AppResult::Ok(manifest) => {
-        if let Some(config) = manifest.audit {
-          for check in config.checks {
-            if let AppResult::Quit = crate::runnable::run(check, progress, flags, context) {
-              return Recoverable::Quit;
-            }
+        let checks = manifest.audit.map_or_else(Vec::new, |audit| audit.checks);
+        progress.adjust_total(self.counted.recount(crate::progress::count(&checks, flags)));
+
+        for check in checks {
+          if let AppResult::Quit = crate::runnable::run(check, progress, flags, context) {
+            return Recoverable::Quit;
           }
         }
         Recoverable::Ok(())
@@ -161,16 +184,23 @@ impl fmt::Display for AuditConfig {
 }
 
 impl Runnable for TestConfig {
+  fn count(&self, flags: &Flags) -> usize {
+    self
+      .counted
+      .get_or_count(|| crate::progress::count_section(flags, |manifest| manifest.test.map(|test| test.checks)))
+  }
+
   fn run(&self, progress: &mut retrogress::ProgressBar, flags: &mut Flags, context: &Context) -> Recoverable<()> {
     progress.print_inline(&format!("{} {self}", console::style("!").bright().green(),));
 
     match config::Manifest::new(&flags.config_path) {
       AppResult::Ok(manifest) => {
-        if let Some(config) = manifest.test {
-          for check in config.checks {
-            if let AppResult::Quit = crate::runnable::run(check, progress, flags, context) {
-              return Recoverable::Quit;
-            }
+        let checks = manifest.test.map_or_else(Vec::new, |test| test.checks);
+        progress.adjust_total(self.counted.recount(crate::progress::count(&checks, flags)));
+
+        for check in checks {
+          if let AppResult::Quit = crate::runnable::run(check, progress, flags, context) {
+            return Recoverable::Quit;
           }
         }
         Recoverable::Ok(())
@@ -198,16 +228,23 @@ impl fmt::Display for TestConfig {
 }
 
 impl Runnable for UpdateConfig {
+  fn count(&self, flags: &Flags) -> usize {
+    self
+      .counted
+      .get_or_count(|| crate::progress::count_section(flags, |manifest| manifest.update.map(|update| update.steps)))
+  }
+
   fn run(&self, progress: &mut retrogress::ProgressBar, flags: &mut Flags, context: &Context) -> Recoverable<()> {
     progress.print_inline(&format!("{} {self}", console::style("!").bright().green(),));
 
     match config::Manifest::new(&flags.config_path) {
       AppResult::Ok(manifest) => {
-        if let Some(config) = manifest.update {
-          for check in config.steps {
-            if let AppResult::Quit = crate::runnable::run(check, progress, flags, context) {
-              return Recoverable::Quit;
-            }
+        let steps = manifest.update.map_or_else(Vec::new, |update| update.steps);
+        progress.adjust_total(self.counted.recount(crate::progress::count(&steps, flags)));
+
+        for step in steps {
+          if let AppResult::Quit = crate::runnable::run(step, progress, flags, context) {
+            return Recoverable::Quit;
           }
         }
         Recoverable::Ok(())

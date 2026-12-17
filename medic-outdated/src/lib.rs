@@ -21,6 +21,7 @@ pub fn run_checks(
 ) -> AppResult<()> {
   match manifest.outdated {
     Some(outdated) => {
+      medic_src::progress::set_total(progress, &outdated.checks, &flags);
       for check in outdated.checks {
         run(check, progress, &mut flags, context)?;
       }
