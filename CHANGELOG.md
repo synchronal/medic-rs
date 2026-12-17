@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.24.0
+
 - Show overall progress in the terminal's tab, title bar or taskbar
   (`OSC 9;4`) on terminals that support it. Nested `doctor`, `audit`,
   `test`, and `update` steps are counted up front.
