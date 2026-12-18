@@ -24,18 +24,6 @@ fn io() {
 }
 
 #[test]
-fn envsubst() {
-  let vars = std::collections::HashMap::from([("BAD$KEY".to_string(), "value".to_string())]);
-  let inner = envsubst::substitute("", &vars).unwrap_err();
-  let inner_message = inner.to_string();
-  let err: MedicError = inner.into();
-
-  assert!(matches!(err, MedicError::Envsubst(_)));
-  assert_eq!(err.to_string(), inner_message);
-  assert!(err.source().is_some());
-}
-
-#[test]
 fn arboard() {
   let err: MedicError = arboard::Error::ContentNotAvailable.into();
 

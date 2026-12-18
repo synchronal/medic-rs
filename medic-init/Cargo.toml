@@ -9,7 +9,6 @@ license.workspace = true
 [dependencies]
 clap = { workspace = true }
 clap_complete = { workspace = true }
-envsubst = { workspace = true }
 medic-src = { workspace = true }
 
 

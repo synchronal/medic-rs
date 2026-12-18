@@ -74,8 +74,8 @@ fn dir_path() {
 }
 
 #[test]
-fn envsubst() {
-  let dir = tmp_dir("envsubst");
+fn expands_variables() {
+  let dir = tmp_dir("expands-variables");
   let path = PathBuf::from("${MEDIC_INIT_TEST_DIR}/medic.toml");
   let result = temp_env::with_var("MEDIC_INIT_TEST_DIR", Some(&dir), || create_config_file(path, false));
   assert!(matches!(result, AppResult::Ok(())));

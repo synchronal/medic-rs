@@ -4,6 +4,9 @@
 
 - Show the terminal's paused progress state while an interactive prompt
   waits for input.
+- Expand the config path with `shellexpand` instead of `envsubst`,
+  adding support for `$VAR`, `${VAR:-default}`, a leading `~`, and
+  variables whose values contain `$`, `{` or `}`.
 
 ## 2.24.0
 

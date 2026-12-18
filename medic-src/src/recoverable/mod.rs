@@ -111,12 +111,6 @@ impl<T> FromResidual<Result<std::convert::Infallible, arboard::Error>> for Recov
   }
 }
 
-impl<T> FromResidual<Result<std::convert::Infallible, envsubst::Error>> for Recoverable<T> {
-  fn from_residual(r: Result<std::convert::Infallible, envsubst::Error>) -> Self {
-    Self::Err(Some(r.unwrap_err().into()), None)
-  }
-}
-
 impl<T> FromResidual<Result<std::convert::Infallible, std::io::Error>> for Recoverable<T> {
   fn from_residual(r: Result<std::convert::Infallible, std::io::Error>) -> Self {
     Self::Err(Some(r.unwrap_err().into()), None)

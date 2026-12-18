@@ -9,7 +9,6 @@ use std::fmt;
 pub enum MedicError {
   Io(std::io::Error),
   Arboard(arboard::Error),
-  Envsubst(envsubst::Error),
   OsString(std::ffi::OsString),
   Message(String),
   Other(Box<dyn std::error::Error + Send + Sync>),
@@ -20,7 +19,6 @@ impl fmt::Display for MedicError {
     match self {
       MedicError::Io(e) => e.fmt(f),
       MedicError::Arboard(e) => e.fmt(f),
-      MedicError::Envsubst(e) => e.fmt(f),
       MedicError::OsString(os) => write!(f, "Invalid OsString: {os:?}"),
       MedicError::Message(msg) => write!(f, "{msg}"),
       MedicError::Other(e) => e.fmt(f),
@@ -33,7 +31,6 @@ impl std::error::Error for MedicError {
     match self {
       MedicError::Io(e) => Some(e),
       MedicError::Arboard(e) => Some(e),
-      MedicError::Envsubst(e) => Some(e),
       MedicError::OsString(_) => None,
       MedicError::Message(_) => None,
       MedicError::Other(e) => Some(e.as_ref()),
@@ -50,12 +47,6 @@ impl From<std::io::Error> for MedicError {
 impl From<arboard::Error> for MedicError {
   fn from(err: arboard::Error) -> Self {
     MedicError::Arboard(err)
-  }
-}
-
-impl From<envsubst::Error> for MedicError {
-  fn from(err: envsubst::Error) -> Self {
-    MedicError::Envsubst(err)
   }
 }
 

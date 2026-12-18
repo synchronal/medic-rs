@@ -150,17 +150,6 @@ fn try_os_string() {
   assert_eq!(error_message(inner()), Some("Invalid OsString: \"bad\"".into()));
 }
 
-#[test]
-fn try_envsubst() {
-  fn inner() -> Recoverable<()> {
-    let vars = std::collections::HashMap::from([("BAD$KEY".to_string(), "value".to_string())]);
-    envsubst::substitute("${BAD$KEY}", &vars)?;
-    Recoverable::Ok(())
-  }
-
-  assert!(matches!(inner(), Recoverable::Err(Some(MedicError::Envsubst(_)), None)));
-}
-
 // // // Termination
 
 #[test]

@@ -141,17 +141,6 @@ fn try_medic_error() {
   assert_eq!(error_message(inner()), Some("medic error".into()));
 }
 
-#[test]
-fn try_envsubst() {
-  fn inner() -> AppResult<()> {
-    let vars = std::collections::HashMap::from([("BAD$KEY".to_string(), "value".to_string())]);
-    envsubst::substitute("${BAD$KEY}", &vars)?;
-    AppResult::Ok(())
-  }
-
-  assert!(matches!(inner(), AppResult::Err(Some(MedicError::Envsubst(_)))));
-}
-
 // // // Termination
 
 #[test]
