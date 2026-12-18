@@ -50,5 +50,5 @@ homepage = "https://github.com/synchronal"
 license = "MIT"
 readme = "./README.md"
 repository = "https://github.com/synchronal/medic-rs"
-version = "2.24.0"
+version = "2.25.0"
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.25.0
+
 - Show the terminal's paused progress state while an interactive prompt
   waits for input.
 - Expand the config path with `shellexpand` instead of `envsubst`,
